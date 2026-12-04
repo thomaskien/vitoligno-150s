@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-set(PROJECT_VER "0.3.0")
+set(PROJECT_VER "1.0")
 if(NOT DEFINED EXTRA_COMPONENT_DIRS)
     set(EXTRA_COMPONENT_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/src")
 endif()

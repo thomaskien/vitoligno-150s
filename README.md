@@ -2,7 +2,7 @@
 
 Ein ESP32 am optischen Serviceanschluss liest den **Viessmann Vitoligno 150-S mit 17 kW** aus. Alle 60 Sekunden veröffentlicht er 13 Werte über WLAN am eigenen MQTT-Broker. Im Heizungskeller braucht der Adapter nur USB-Strom und ein 2,4-GHz-WLAN. Die Firmware läuft direkt mit ESP-IDF und verwendet ausschließlich Lesebefehle.
 
-Unterstützt wird die **Ecotronic 100 mit Gerätekennung `0x2035`**. Der Adapter prüft diese Kennung vor den gerätespezifischen Abfragen. Version **0.3.0** enthält das ausgewählte Profil für diesen Kessel. Andere Viessmann-Regelungen brauchen ein eigenes, geprüftes Registerprofil.
+Unterstützt wird die **Ecotronic 100 mit Gerätekennung `0x2035`**. Der Adapter prüft diese Kennung vor den gerätespezifischen Abfragen. Version **1.0** enthält das ausgewählte Profil für diesen Kessel. Andere Viessmann-Regelungen brauchen ein eigenes, geprüftes Registerprofil.
 
 ## Hardware
 
@@ -55,7 +55,7 @@ Der Leistungswert folgt am getesteten Kessel eng der Gebläsedrehzahl. Für eine
 
 Ein Vitoligno 150-S mit 17 kW antwortete über P300 mit `0x2035`, Hardwareindex 0 und Softwareindex 24. Bei der Auswahl der Register wurden in einem rund 100-minütigen Lauf alle 732 Einträge des Ecotronic-Standardkatalogs mit der Vorgängerversion 0.2.0 erfasst. Der Regler meldete Lastbetrieb, die Volllaststunden zählten weiter und die drei Speicherfühler zeigten den Ladeverlauf. Die Zuordnung gilt für die getestete Anlage.
 
-Firmware 0.3.0 wurde auf einem ESP32 per USB geflasht und über WLAN am MQTT-Broker gestartet. Die Ausgabe aller 13 Einzelwerte und der Fall einer fehlenden Betriebsphase wurden simuliert. Der KW-Pfad wurde mit Testtelegrammen geprüft. Der vollständige 0.3.0-Messzyklus am realen Kessel ist noch offen.
+Die Vorgängerversion 0.3.0 wurde auf einem ESP32 per USB geflasht und über WLAN am MQTT-Broker gestartet. Die Ausgabe aller 13 Einzelwerte und der Fall einer fehlenden Betriebsphase wurden simuliert. Der KW-Pfad wurde mit Testtelegrammen geprüft. Ein vollständiger Messzyklus aller 13 Einzelwerte mit Version 1.0 am realen Kessel steht noch aus.
 
 ## Entwicklung
 
