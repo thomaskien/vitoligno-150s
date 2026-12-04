@@ -33,7 +33,7 @@ Alternativ unter macOS `WLAN-einrichten.command` im Finder öffnen. Der Starter 
 - **WLAN** benötigt SSID und Passwort des erreichbaren 2,4-GHz-Netzes.
 - **MQTT** benötigt die URI des eigenen Brokers, etwa `mqtt://mqtt.example.org:1883`. Den Beispielhost durch den tatsächlichen Namen oder die IP ersetzen. Benutzername und Passwort werden gesondert abgefragt. Für den Adapter genügt das Recht, auf `vitoligno150s/#` zu veröffentlichen.
 - **TLS** wird über `mqtts://` gewählt, beispielsweise mit Port 8883. Einen vom Adapter erreichbaren NTP-Server für die Zertifikatsprüfung angeben. Für einen privaten Aussteller lässt sich dessen CA-Zertifikat als PEM-Datei einlesen.
-- **Browseransicht** ist bei leerem Webpasswort ausgeschaltet. Mit gesetztem Passwort stehen im vertrauenswürdigen LAN `http://<Adapter-IP>/` und `/state` zur Verfügung. Der Benutzername lautet `vitoligno`. HTTP Basic überträgt die Anmeldedaten ohne Transportverschlüsselung.
+- Ein eigenes **Webpasswort** aktiviert die Weboberfläche. Bei leerem Feld bleibt sie ausgeschaltet. Die Anmeldung verwendet HTTP Basic über unverschlüsseltes HTTP und ist für das vertrauenswürdige Heimnetz vorgesehen.
 
 `netz.bin` ist eine **unverschlüsselte 24-KiB-NVS-Partition** mit den eingegebenen Zugangsdaten. Das Programm schreibt sie mit Dateimodus 0600. Die Datei und vollständige Flash-Sicherungen gehören in einen privaten Ordner. [NVS-Partitionsgenerator von Espressif](https://docs.espressif.com/projects/esp-idf/en/v5.5/esp32/api-reference/storage/nvs_partition_gen.html)
 
@@ -83,8 +83,15 @@ Bei einem bestehenden Adapter mit dem [hier festgelegten Partitionslayout](../pa
 python -m esptool --chip esp32 --port "$PORT" write_flash 0x10000 firmware/vitoligno150s-app.bin
 ```
 
-Für eine reine Änderung der Zugangsdaten Schritt 2 wiederholen und nur die Netzpartition schreiben.
+## Weboberfläche nachträglich aktivieren
 
-```sh
-python -m esptool --chip esp32 --port "$PORT" write_flash 0x190000 "$HOME/.config/vitoligno/netz.bin"
-```
+1. Im Projektordner unter macOS `WLAN-einrichten.command` öffnen oder den Konfigurationsbefehl aus Schritt 2 ausführen. Beim Ersetzen einer vorhandenen `netz.bin` mit `j` bestätigen und die bisherigen WLAN- und MQTT-Daten erneut eingeben. Bei der Frage **„Eigenes Passwort für lokale HTTP-Ansicht (leer = aus)“** das gewünschte Webpasswort eingeben.
+2. Den Kopf per USB anschließen und im Terminal wie in Schritt 3 seinen Port als `PORT` setzen. In der Python-Umgebung aus Schritt 1 ausschließlich die Netzpartition schreiben. Derselbe Befehl gilt auch für spätere Änderungen der Zugangsdaten.
+
+   ```sh
+   python -m esptool --chip esp32 --port "$PORT" write_flash 0x190000 "$HOME/.config/vitoligno/netz.bin"
+   ```
+
+3. Nach dem Neustart im MQTT-Topic `vitoligno150s/state` das Feld `ip` ablesen. Alternativ zeigt der Router den Adapter mit dem Hostnamen `vitoligno-150s`. Im selben Heimnetz `http://<Adapter-IP>/` öffnen und mit `vitoligno` und dem Webpasswort anmelden. Für die JSON-Ansicht `http://<Adapter-IP>/state` aufrufen.
+
+Erscheint eine Passwortabfrage, ist der Webserver erreichbar. Ein HTTP-Status `401` nach der Eingabe weist auf falsche Anmeldedaten hin. Wird die Verbindung trotz aktueller MQTT-Meldungen abgelehnt, die IP aus `state` mit der Browseradresse vergleichen und prüfen, ob die Netzkonfiguration mit gesetztem Webpasswort auf diesen Kopf geschrieben wurde.

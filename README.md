@@ -27,6 +27,14 @@ Die Anschlussbezeichnungen beziehen sich auf die GPIO-Nummern des ESP32. Bei D1-
 
 Die ausführbare Befehlsfolge für macOS und Linux umfasst auch Datensicherung, Prüfung und spätere USB-Updates. [Installationsanleitung](docs/installation.md)
 
+## Weboberfläche
+
+Die Firmware 1.0 bietet eine lokale Weboberfläche mit allen 13 Messwerten, dem Optolink-Status und einer aufklappbaren Verbindungsdiagnose. Der Browser fragt den Status etwa alle fünf Sekunden ab. Neue Messwerte kommen im regulären Messzyklus etwa einmal pro Minute.
+
+**Ein gesetztes Webpasswort aktiviert die Oberfläche.** Das Passwort wird bei der WLAN- und MQTT-Einrichtung vergeben. Bleibt das Feld leer, startet der ESP32 den Webserver nicht. Bei einem bereits geflashten Kopf genügt es, die Netzkonfiguration per USB zu aktualisieren. [Weboberfläche nachträglich aktivieren](docs/installation.md#weboberfläche-nachträglich-aktivieren)
+
+Zum Öffnen im Heimnetz die IP-Adresse aus dem Feld `ip` im MQTT-Topic `vitoligno150s/state` ablesen und im Browser `http://<Adapter-IP>/` aufrufen. Der Benutzername lautet `vitoligno`, das Passwort ist das selbst vergebene Webpasswort. Unter `/state` ist derselbe Status als JSON abrufbar.
+
 ## MQTT-Werte
 
 Alle Einzelwerte liegen unmittelbar unter `vitoligno150s/`. Zahlen werden als Text mit Dezimalpunkt und ohne Einheit gesendet. Die Betriebsphase ist deutscher Klartext. Die Beispiele zeigen das Datenformat.
