@@ -26,11 +26,12 @@ jobs:
           sha256sum -c SHA256SUMS
 
   release:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main')
     needs: build
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+    concurrency: publish-version-tag
     steps:
       - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
         with:
@@ -40,7 +41,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null; then
-            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
-              --verify-tag --title "$GITHUB_REF_NAME" --notes-from-tag
+          tag="$GITHUB_REF_NAME"
+          if [[ "$GITHUB_REF_TYPE" == branch ]]; then
+            # A workflow-only fix can complete publication of the same tagged sources.
+            tag=$(git describe --tags --match 'v[0-9]*' --abbrev=0 HEAD) || exit 0
+            git diff --quiet "$tag" HEAD -- . ':(exclude).github/workflows/check.yml' || exit 0
+          fi
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null; then
+            gh release create "$tag" --verify-tag --title "$tag" --notes-from-tag
           fi
