@@ -1,0 +1,52 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vitoligno 150-S</title>
+<style>body{font:1.05rem system-ui;max-width:38rem;margin:2rem auto;padding:0 1rem;color:#172d26}h1{font-size:1.6rem}h2{font-size:1.15rem}dl{display:grid;grid-template-columns:1fr auto;gap:.45rem 1rem}dd{font-variant-numeric:tabular-nums;text-align:right}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style>
+<h1>Vitoligno 150-S · 17 kW</h1><p id="status">Verbindung wird aufgebaut …</p>
+<h2>Kessel und Verbrennung</h2><dl id="boiler"></dl>
+<h2>Pufferspeicher</h2><dl id="buffer"></dl>
+<details><summary>Verbindungsdiagnose</summary><pre id="details"></pre></details>
+<script>
+const groups = {
+  boiler: [
+    ['boiler_c','Kesseltemperatur','°C',1], ['flue_c','Abgastemperatur','°C',1],
+    ['oxygen_pct','Restsauerstoff (O₂)','%',1], ['flap_pct','Sekundärluftklappe','%',0],
+    ['fan_rpm','Gebläse Ist','U/min',0], ['operating_phase','Betriebsphase','',0],
+    ['relative_power_pct','Relative Leistung','%',0], ['full_load_hours','Volllaststunden','h',0]
+  ],
+  buffer: [
+    ['buffer_top_c','Oben','°C',1], ['buffer_middle_c','Mitte','°C',1], ['buffer_bottom_c','Unten','°C',1],
+    ['buffer_mean_c','Mittelwert','°C',1], ['buffer_charge_pct','Ladezustand','%',0]
+  ]
+};
+const cells = [];
+for (const [group, fields] of Object.entries(groups)) {
+  for (const [key,label,unit,digits] of fields) {
+    const dt=document.createElement('dt'), dd=document.createElement('dd');
+    dt.textContent=label;
+    dd.textContent='–';
+    document.getElementById(group).append(dt,dd);
+    cells.push({key,unit,digits,dd});
+  }
+}
+const labels = {starting:'Startet',probing:'Regelung wird abgefragt',read_error:'Lesefehler',wrong_controller:'Abweichende Reglerkennung',measured:'Messung empfangen',stale:'Messung veraltet'};
+async function refresh(){
+  let s={};
+  try{
+    const reply=await fetch('/state',{cache:'no-store',signal:AbortSignal.timeout(4500)});
+    if(!reply.ok) throw new Error(reply.status);
+    s=await reply.json();
+    document.getElementById('status').textContent=labels[s.status]+' · '+s.protocol+' · vor '+s.age_s+' s';
+    document.getElementById('details').textContent=JSON.stringify(s,null,2);
+  }catch{
+    document.getElementById('status').textContent='Adapter nicht erreichbar';
+    document.getElementById('details').textContent='';
+  }
+  for(const {key,unit,digits,dd} of cells){
+    const value=s[key];
+    if(key==='operating_phase' && typeof value==='string') dd.textContent=value;
+    else dd.textContent=Number.isFinite(value) ? value.toLocaleString('de-DE',{minimumFractionDigits:digits})+' '+unit : '–';
+  }
+  setTimeout(refresh,5000);
+}
+refresh();
+</script></html>

@@ -1,0 +1,26 @@
+name: Firmware prüfen
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - name: Protokoll und Messprofil testen
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -pedantic -Isrc src/opto.c src/profile.c tests/test_opto.c -o "$RUNNER_TEMP/test-opto"
+          "$RUNNER_TEMP/test-opto"
+      - name: Netzkonfiguration mit Beispieldaten testen
+        run: python -m unittest discover -s tests -p 'test_*.py'
+      - name: Abbilder bauen und Prüfsummen kontrollieren
+        run: |
+          python tools/build.py
+          cd firmware
+          sha256sum -c SHA256SUMS

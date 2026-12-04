@@ -1,0 +1,22 @@
+# Build and local Python environments
+.pio/
+.venv/
+__pycache__/
+*.pyc
+sdkconfig
+sdkconfig.vitoligno
+sdkconfig.old
+/firmware/
+/build/
+
+# Provisioning data, flash backups and local telemetry
+*.bin
+.env
+.env.*
+*.pem
+*.key
+*.mqtt
+*.jsonl
+*.jsonl.gz
+/Aufzeichnungen/
+.DS_Store
