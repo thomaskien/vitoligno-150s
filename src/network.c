@@ -13,7 +13,6 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "esp_app_desc.h"
-#include "mbedtls/base64.h"
 #include "mqtt_client.h"
 #include "nvs_flash.h"
 
@@ -29,7 +28,7 @@ static struct {
     int64_t taken_us;
     bool connected;
 } shared;
-static char web_auth[128], ca_pem[4096], ntp_host[128];
+static char ca_pem[4096], ntp_host[128];
 
 void network_sample(sample_t sample, uint32_t rx_bytes)
 {
@@ -46,7 +45,7 @@ typedef struct {
     char json[1536];
     char extra[EXTRA_COUNT][48];
     char boiler[16], flue[16];
-    bool measured;
+    bool measured, mqtt_online;
 } telemetry_t;
 
 static bool snapshot(telemetry_t *message)
@@ -55,7 +54,7 @@ static bool snapshot(telemetry_t *message)
     sample_t s = shared.sample;
     uint32_t seq = shared.seq, rx = shared.rx;
     int64_t taken = shared.taken_us;
-    bool connected = shared.connected;
+    message->mqtt_online = shared.connected;
     portEXIT_CRITICAL(&lock);
     int64_t now = esp_timer_get_time();
     int64_t age = (now - taken) / 1000000;
@@ -114,8 +113,8 @@ static bool snapshot(telemetry_t *message)
              seq, now / 1000000, age, status, s.protocol == OPTO_KW ? "KW" : "P300",
              id, hw, sw, message->measured ? message->boiler : "null",
              message->measured ? message->flue : "null", opto_result_name(s.error), addr, rx,
-             extra_json, issues, esp_app_get_description()->version, connected ? "true" : "false", rssi, IP2STR(&ip.ip));
-    return size > 0 && (size_t)size < sizeof(message->json) && connected;
+             extra_json, issues, esp_app_get_description()->version, message->mqtt_online ? "true" : "false", rssi, IP2STR(&ip.ip));
+    return size > 0 && (size_t)size < sizeof(message->json);
 }
 
 static void publish_task(void *unused)
@@ -124,7 +123,7 @@ static void publish_task(void *unused)
     telemetry_t message;
     for (;;) {
         bool changed = ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(15000)) != 0;
-        if (snapshot(&message)) {
+        if (snapshot(&message) && message.mqtt_online) {
             // QoS 0 avoids replaying queued, outdated readings after a broker outage.
             esp_mqtt_client_publish(mqtt, ROOT "/state", message.json, 0, 0, false);
             if (changed && message.measured) {
@@ -163,24 +162,21 @@ static void wifi_event(void *arg, esp_event_base_t base, int32_t id, void *data)
 
 static esp_err_t view(httpd_req_t *req)
 {
-    char supplied[sizeof(web_auth)];
     httpd_resp_set_hdr(req, "Cache-Control", "no-store");
-    if (httpd_req_get_hdr_value_str(req, "Authorization", supplied, sizeof(supplied)) != ESP_OK ||
-        strcmp(web_auth, supplied) != 0) {
-        httpd_resp_set_status(req, "401 Unauthorized");
-        httpd_resp_set_hdr(req, "WWW-Authenticate", "Basic realm=\"Vitoligno\"");
-        return httpd_resp_send(req, NULL, 0);
-    }
-    if (strcmp(req->uri, "/state") == 0) {
-        telemetry_t message;
-        snapshot(&message);
-        httpd_resp_set_type(req, "application/json");
-        return httpd_resp_sendstr(req, message.json);
-    }
     extern const char page_start[] asm("_binary_status_html_start");
     extern const char page_end[] asm("_binary_status_html_end");
     httpd_resp_set_type(req, "text/html; charset=utf-8");
     return httpd_resp_send(req, page_start, page_end - page_start);
+}
+
+static esp_err_t view_state(httpd_req_t *req)
+{
+    telemetry_t message;
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    if (!snapshot(&message))
+        return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Status konnte nicht erstellt werden.");
+    httpd_resp_set_type(req, "application/json");
+    return httpd_resp_sendstr(req, message.json);
 }
 
 static void get_string(nvs_handle_t config, const char *key, char *out, size_t size)
@@ -201,13 +197,12 @@ bool network_start(void)
         return false;
     }
     ESP_ERROR_CHECK(err);
-    char ssid[33], wifi_pass[65], uri[256], user[65], pass[129], web_pass[65];
+    char ssid[33], wifi_pass[65], uri[256], user[65], pass[129];
     get_string(conf, "ssid", ssid, sizeof(ssid));
     get_string(conf, "wifi_pass", wifi_pass, sizeof(wifi_pass));
     get_string(conf, "mqtt_uri", uri, sizeof(uri));
     get_string(conf, "mqtt_user", user, sizeof(user));
     get_string(conf, "mqtt_pass", pass, sizeof(pass));
-    get_string(conf, "web_pass", web_pass, sizeof(web_pass));
     get_string(conf, "ca_pem", ca_pem, sizeof(ca_pem));
     get_string(conf, "ntp_host", ntp_host, sizeof(ntp_host));
     nvs_close(conf);
@@ -253,22 +248,14 @@ bool network_start(void)
     ESP_ERROR_CHECK(esp_mqtt_client_register_event(mqtt, ESP_EVENT_ANY_ID, mqtt_event, NULL));
     ESP_ERROR_CHECK(esp_mqtt_client_start(mqtt));
 
-    if (*web_pass) {
-        char plain[80];
-        int n = snprintf(plain, sizeof(plain), "vitoligno:%s", web_pass);
-        size_t used;
-        memcpy(web_auth, "Basic ", 6);
-        ESP_ERROR_CHECK(mbedtls_base64_encode((unsigned char *)web_auth + 6, sizeof(web_auth) - 6,
-                                              &used, (unsigned char *)plain, n) == 0 ? ESP_OK : ESP_FAIL);
-        httpd_handle_t server;
-        httpd_config_t config = HTTPD_DEFAULT_CONFIG();
-        config.stack_size = 8192;
-        ESP_ERROR_CHECK(httpd_start(&server, &config));
-        const httpd_uri_t home = {.uri = "/", .method = HTTP_GET, .handler = view};
-        const httpd_uri_t state = {.uri = "/state", .method = HTTP_GET, .handler = view};
-        ESP_ERROR_CHECK(httpd_register_uri_handler(server, &home));
-        ESP_ERROR_CHECK(httpd_register_uri_handler(server, &state));
-    }
+    httpd_handle_t server;
+    httpd_config_t config = HTTPD_DEFAULT_CONFIG();
+    config.stack_size = 8192;
+    ESP_ERROR_CHECK(httpd_start(&server, &config));
+    const httpd_uri_t home = {.uri = "/", .method = HTTP_GET, .handler = view};
+    const httpd_uri_t state = {.uri = "/state", .method = HTTP_GET, .handler = view_state};
+    ESP_ERROR_CHECK(httpd_register_uri_handler(server, &home));
+    ESP_ERROR_CHECK(httpd_register_uri_handler(server, &state));
     ESP_LOGI(TAG, "WLAN/MQTT und optische Diagnose gestartet");
     return true;
 }

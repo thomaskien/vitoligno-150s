@@ -7,7 +7,7 @@ from tools.netzkonfig import generate, validate
 
 def example():
     return {"ssid": "Werkbank", "wifi_pass": "beispiel,wlan", "mqtt_uri": "mqtt://mqtt.example.org:1883",
-            "mqtt_user": "", "mqtt_pass": "", "web_pass": ""}
+            "mqtt_user": "", "mqtt_pass": ""}
 
 
 class ProvisioningTest(unittest.TestCase):
@@ -17,6 +17,7 @@ class ProvisioningTest(unittest.TestCase):
             values = example()
             generate(values, target)
             data = target.read_bytes()
+            self.assertNotIn(b"web_pass", data)
             self.assertEqual(len(data), 0x6000)
             self.assertEqual(target.stat().st_mode & 0o777, 0o600)
             for key in ("ssid", "wifi_pass", "mqtt_uri"):

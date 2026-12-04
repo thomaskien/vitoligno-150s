@@ -18,7 +18,7 @@ def bounded(key, value, limit):
 
 def validate(values):
     limits = {"ssid": 32, "wifi_pass": 64, "mqtt_uri": 255, "mqtt_user": 64,
-              "mqtt_pass": 128, "web_pass": 64, "ntp_host": 127, "ca_pem": 3500}
+              "mqtt_pass": 128, "ntp_host": 127, "ca_pem": 3500}
     for key, limit in limits.items():
         bounded(key, values.get(key, ""), limit)
     if not values["ssid"]:
@@ -85,7 +85,6 @@ def main():
         "mqtt_user": input("MQTT-Benutzer (optional): "),
     }
     values["mqtt_pass"] = getpass.getpass("MQTT-Passwort: ") if values["mqtt_user"] else ""
-    values["web_pass"] = getpass.getpass("Eigenes Passwort für lokale HTTP-Ansicht (leer = aus): ")
     if values["mqtt_uri"].startswith("mqtts://"):
         values["ntp_host"] = input("NTP-Server für die TLS-Zeitprüfung: ").strip()
         ca_path = input("Eigene Broker-CA als PEM-Datei (leer = Standard-Zertifikatsstellen): ").strip()

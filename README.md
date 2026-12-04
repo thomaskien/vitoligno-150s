@@ -2,11 +2,15 @@
 
 Ein ESP32 am optischen Serviceanschluss liest den **Viessmann Vitoligno 150-S mit 17 kW** aus. Alle 60 Sekunden veröffentlicht er 13 Werte über WLAN am eigenen MQTT-Broker. Im Heizungskeller braucht der Adapter nur USB-Strom und ein 2,4-GHz-WLAN. Die Firmware läuft direkt mit ESP-IDF und verwendet ausschließlich Lesebefehle.
 
-Unterstützt wird die **Ecotronic 100 mit Gerätekennung `0x2035`**. Der Adapter prüft diese Kennung vor den gerätespezifischen Abfragen. Version **1.0** enthält das ausgewählte Profil für diesen Kessel. Andere Viessmann-Regelungen brauchen ein eigenes, geprüftes Registerprofil.
+Unterstützt wird die **Ecotronic 100 mit Gerätekennung `0x2035`**. Der Adapter prüft diese Kennung vor den gerätespezifischen Abfragen. Version **1.1** enthält das ausgewählte Profil für diesen Kessel. Andere Viessmann-Regelungen brauchen ein eigenes, geprüftes Registerprofil.
 
 ## Hardware
 
 Der hier verwendete ESP32-Optolink-Lesekopf wurde nach der Bauanleitung von **Der Smarthomer** gebaut. [Bauanleitung auf YouTube](https://www.youtube.com/watch?v=ZnpfA58dQ0o)
+
+| Lesekopf am Vitoligno 150-S | ESP32 im geöffneten Lesekopf |
+| --- | --- |
+| <img src="docs/bilder/vitoligno-mit-lesekopf.jpg" alt="Orangefarbener Optolink-Lesekopf rechts neben dem Kesseldisplay" height="240"> | <img src="docs/bilder/optolink-lesekopf.jpg" alt="ESP32-Platine im orangefarbenen Gehäuse mit angeschlossenem USB-Kabel" height="240"> |
 
 | Bauteil | Verwendung im Referenzaufbau |
 | --- | --- |
@@ -29,11 +33,16 @@ Die ausführbare Befehlsfolge für macOS und Linux umfasst auch Datensicherung, 
 
 ## Weboberfläche
 
-Die Firmware 1.0 bietet eine lokale Weboberfläche mit allen 13 Messwerten, dem Optolink-Status und einer aufklappbaren Verbindungsdiagnose. Der Browser fragt den Status etwa alle fünf Sekunden ab. Neue Messwerte kommen im regulären Messzyklus etwa einmal pro Minute.
+Ab **Version 1.1** ist die Weboberfläche im Heimnetz automatisch und ohne Anmeldung erreichbar. Die IP-Adresse steht im Feld `ip` im MQTT-Topic `vitoligno150s/state` oder in der Geräteliste des Routers unter `vitoligno-150s`.
 
-**Ein gesetztes Webpasswort aktiviert die Oberfläche.** Das Passwort wird bei der WLAN- und MQTT-Einrichtung vergeben. Bleibt das Feld leer, startet der ESP32 den Webserver nicht. Bei einem bereits geflashten Kopf genügt es, die Netzkonfiguration per USB zu aktualisieren. [Weboberfläche nachträglich aktivieren](docs/installation.md#weboberfläche-nachträglich-aktivieren)
+| Adresse im Browser | Inhalt |
+| --- | --- |
+| `http://<Adapter-IP>/` | Alle 13 Messwerte, Optolink-Status und aufklappbare Verbindungsdiagnose |
+| `http://<Adapter-IP>/state` | Dieselben Daten als JSON, einschließlich Firmwareversion, lokaler IP-Adresse und WLAN-Signalstärke |
 
-Zum Öffnen im Heimnetz die IP-Adresse aus dem Feld `ip` im MQTT-Topic `vitoligno150s/state` ablesen und im Browser `http://<Adapter-IP>/` aufrufen. Der Benutzername lautet `vitoligno`, das Passwort ist das selbst vergebene Webpasswort. Unter `/state` ist derselbe Status als JSON abrufbar.
+Wer den Adapter im Netz erreicht, kann diese Daten lesen. WLAN-Name, WLAN-Passwort und MQTT-Zugangsdaten werden über beide Adressen nicht ausgegeben. Der Browser aktualisiert die Anzeige etwa alle fünf Sekunden. Der Kessel wird etwa einmal pro Minute ausgelesen.
+
+Für einen Kopf mit Version 1.0 genügt das USB-Update der Anwendung. Die vorhandene Netzkonfiguration kann weiterverwendet werden, auch wenn dort ein Webpasswort gespeichert ist. [USB-Update und Zugangsdaten](docs/installation.md#usb-update-und-geänderte-zugangsdaten)
 
 ## MQTT-Werte
 
@@ -63,11 +72,11 @@ Der Leistungswert folgt am getesteten Kessel eng der Gebläsedrehzahl. Für eine
 
 Ein Vitoligno 150-S mit 17 kW antwortete über P300 mit `0x2035`, Hardwareindex 0 und Softwareindex 24. Bei der Auswahl der Register wurden in einem rund 100-minütigen Lauf alle 732 Einträge des Ecotronic-Standardkatalogs mit der Vorgängerversion 0.2.0 erfasst. Der Regler meldete Lastbetrieb, die Volllaststunden zählten weiter und die drei Speicherfühler zeigten den Ladeverlauf. Die Zuordnung gilt für die getestete Anlage.
 
-Die Vorgängerversion 0.3.0 wurde auf einem ESP32 per USB geflasht und über WLAN am MQTT-Broker gestartet. Die Ausgabe aller 13 Einzelwerte und der Fall einer fehlenden Betriebsphase wurden simuliert. Der KW-Pfad wurde mit Testtelegrammen geprüft. Ein vollständiger Messzyklus aller 13 Einzelwerte mit Version 1.0 am realen Kessel steht noch aus.
+Die Vorgängerversion 0.3.0 wurde auf einem ESP32 per USB geflasht und über WLAN am MQTT-Broker gestartet. Die Ausgabe aller 13 Einzelwerte und der Fall einer fehlenden Betriebsphase wurden simuliert. Der KW-Pfad wurde mit Testtelegrammen geprüft. Version 1.0 wurde auf einem ESP32 per USB installiert und meldete sich über MQTT. Ein vollständiger Messzyklus mit Version 1.1 am realen Kessel steht noch aus.
 
 ## Entwicklung
 
-`src/opto.c` implementiert die Leseprotokolle P300 und KW. `src/profile.c` enthält die Register, Skalierungen und Phasentexte. `src/network.c` und `src/status.html` stellen MQTT und die optionale lokale Browseransicht bereit.
+`src/opto.c` implementiert die Leseprotokolle P300 und KW. `src/profile.c` enthält die Register, Skalierungen und Phasentexte. `src/network.c` und `src/status.html` stellen MQTT und die lokale Browseransicht bereit.
 
 ```sh
 cc -std=c11 -Wall -Wextra -Werror -pedantic -Isrc \
