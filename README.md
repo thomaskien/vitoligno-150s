@@ -6,6 +6,8 @@ Unterstützt wird die **Ecotronic 100 mit Gerätekennung `0x2035`**. Der Adapter
 
 ## Hardware
 
+Der hier verwendete ESP32-Optolink-Lesekopf wurde nach der Bauanleitung von **Der Smarthomer** gebaut. [Bauanleitung auf YouTube](https://www.youtube.com/watch?v=ZnpfA58dQ0o)
+
 | Bauteil | Verwendung im Referenzaufbau |
 | --- | --- |
 | ESP32 D1 Mini mit USB-C | Klassischer ESP32 mit 4 MB Flash. Der Build verwendet das PlatformIO-Board `esp32dev`. |
@@ -14,7 +16,7 @@ Unterstützt wird die **Ecotronic 100 mit Gerätekennung `0x2035`**. Der Adapter
 | Widerstände und Halter für den Lesekopf | Beschaltung, Polarität, Widerstandswerte und mechanische Anordnung gemäß der verwendeten Bauanleitung. |
 | USB-Datenkabel und USB-Stromversorgung | Das Datenkabel dient zum Flashen. Am Kessel reicht die Stromversorgung. |
 
-Die Anschlussbezeichnungen beziehen sich auf die GPIO-Nummern des ESP32. Bei D1-Mini-Varianten kann die Lage von GND und 3V3 abweichen. Vor dem Einsetzen den Masseanschluss der optischen Schaltung bei abgezogenem USB-Kabel auf Durchgang zu einem GND-Pin prüfen. Zwischen 3V3 und GND müssen bei USB-Versorgung etwa 3,3 V anliegen. Die optische UART läuft mit **4800 Baud, 8 Datenbits, gerader Parität und 2 Stoppbits**. [Bauvideo](https://youtu.be/ZnpfA58dQ0o) · [Kompaktaufbau mit Pinbelegung](https://community.simon42.com/t/suche-fertig-geloeteten-optolink-esp32-lesekopf/94093/12)
+Die Anschlussbezeichnungen beziehen sich auf die GPIO-Nummern des ESP32. Bei D1-Mini-Varianten kann die Lage von GND und 3V3 abweichen. Vor dem Einsetzen den Masseanschluss der optischen Schaltung bei abgezogenem USB-Kabel auf Durchgang zu einem GND-Pin prüfen. Zwischen 3V3 und GND müssen bei USB-Versorgung etwa 3,3 V anliegen. Die optische UART läuft mit **4800 Baud, 8 Datenbits, gerader Parität und 2 Stoppbits**. [Kompaktaufbau mit Pinbelegung](https://community.simon42.com/t/suche-fertig-geloeteten-optolink-esp32-lesekopf/94093/12)
 
 ## In Betrieb nehmen
 
